@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Sipencat - Aplikasi Keuangan</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background-color: white;
+            overflow-x: hidden;
+        }
+
+        /* SIDEBAR / NAVIGATION DRAWER */
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background-color: white;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: left 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+        }
+
+        .drawer.open {
+            left: 0;
+        }
+
+        .drawer-logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1e3a8a;
+            margin-bottom: 40px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .drawer-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: #333;
+        }
+
+        .menu-item .icon {
+            font-size: 24px;
+            width: 28px;
+            text-align: center;
+        }
+
+        .menu-item span {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .menu-item.active {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .menu-item:not(.active):hover {
+            background-color: #f1f5f9;
+        }
+
+        /* overlay ketika sidebar terbuka */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background-color: white;
+            border-bottom: 1px solid #eee;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 40px;
+            transition: background 0.2s;
+        }
+
+        .icon-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        /* FILTER KAPSUL */
+        .filter-section {
+            padding: 16px 20px;
+        }
+
+        .filter-chip {
+            display: inline-block;
+            background-color: #2563eb;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+        }
+
+        /* LIST TRANSACTIONS */
+        .transaction-list {
+            padding: 8px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .transaction-card {
+            background-color: #f3f4f6;
+            border-radius: 20px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .trans-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .trans-date {
+            font-size: 14px;
+            color: #4b5563;
+            font-weight: 500;
+        }
+
+        .trans-desc {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .trans-amount {
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .trans-amount.income {
+            color: #16a34a;
+        }
+
+        .trans-amount.expense {
+            color: #dc2626;
+        }
+
+        .delete-trans {
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: #9ca3af;
+            padding: 6px;
+            border-radius: 40px;
+            transition: 0.2s;
+        }
+
+        .delete-trans:hover {
+            color: #ef4444;
+            background-color: #fee2e2;
+        }
+
+        /* BOTTOM BUTTONS */
+        .bottom-buttons {
+            display: flex;
+            gap: 16px;
+            padding: 16px 20px;
+            border-top: 1px solid #e5e7eb;
+            margin-top: 8px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 14px 0;
+            border: none;
+            border-radius: 60px;
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-green {
+            background-color: #22c55e;
+        }
+        .btn-green:hover {
+            background-color: #16a34a;
+        }
+        .btn-red {
+            background-color: #ef4444;
+        }
+        .btn-red:hover {
+            background-color: #dc2626;
+        }
+
+        /* RINGKASAN */
+        .summary {
+            background-color: #fafafa;
+            margin: 8px 20px 20px 20px;
+            padding: 16px 20px;
+            border-radius: 28px;
+            display: flex;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #f0f0f0;
+        }
+
+        .summary-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .summary-label {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 6px;
+        }
+
+        .summary-value {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .green-text {
+            color: #16a34a;
+        }
+        .red-text {
+            color: #dc2626;
+        }
+        .blue-text {
+            color: #2563eb;
+        }
+
+        /* MODAL UNTUK INPUT */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            width: 85%;
+            max-width: 380px;
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 0 20px 25px -12px rgba(0,0,0,0.2);
+        }
+
+        .modal-content h3 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 24px;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-btn.cancel {
+            background-color: #e5e7eb;
+        }
+        .modal-btn.confirm {
+            background-color: #2563eb;
+            color: white;
+        }
+
+        /* history drawer */
+        .history-drawer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            border-radius: 28px 28px 0 0;
+            max-height: 70vh;
+            overflow-y: auto;
+            z-index: 1200;
+            padding: 24px 20px 30px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+            transform: translateY(100%);
+        }
+
+        .history-drawer.open {
+            transform: translateY(0);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 20px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 12px;
+        }
+
+        .history-item {
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .close-history {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Halaman Arsip & Bantuan (disembunyikan sementara) */
+        .page {
+            display: none;
+        }
+        .page.active-page {
+            display: block;
+        }
+        .arsip-container, .bantuan-container {
+            padding: 20px;
+        }
+        .arsip-item {
+            background: #f3f4f6;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bantuan-card {
+            background: #f9fafb;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .faq-question {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #1e40af;
+        }
+        .back-to-home {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="drawer" id="drawer">
+    <div class="drawer-logo">📒 Sipencat</div>
+    <div class="drawer-menu">
+        <div class="menu-item active" data-menu="beranda">
+            <div class="icon">🏠</div>
+            <span>Beranda</span>
+        </div>
+        <div class="menu-item" data-menu="arsipku">
+            <div class="icon">📂</div>
+            <span>ArsipKu</span>
+        </div>
+        <div class="menu-item" data-menu="bantuan">
+            <div class="icon">❓</div>
+            <span>Bantuan</span>
+        </div>
+    </div>
+</div>
+<div class="overlay" id="overlay"></div>
+
+<!-- Halaman Beranda (aktif default) -->
+<div id="berandaPage" class="page active-page">
+    <div class="main-content">
+        <div class="navbar">
+            <button class="icon-btn" id="menuBtn">☰</button>
+            <div class="logo">Sipencat</div>
+            <button class="icon-btn" id="searchBtn">🔍</button>
+        </div>
+
+        <div class="filter-section">
+            <button class="filter-chip" id="filterSemuaBtn">Semua</button>
+        </div>
+
+        <div id="transactionListContainer" class="transaction-list"></div>
+
+        <div class="summary" id="summaryArea">
+            <div class="summary-item">
+                <div class="summary-label">Total Menerima</div>
+                <div class="summary-value green-text" id="totalIncome">Rp0</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Membayar</div>
+                <div class="summary-value red-text" id="totalExpense">Rp0</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Saldo</div>
+                <div class="summary-value blue-text" id="balance">Rp0</div>
+            </div>
+        </div>
+
+        <div class="bottom-buttons">
+            <button class="btn-primary btn-green" id="terimaBtn">Menerima</button>
+            <button class="btn-primary btn-red" id="bayarBtn">Membayar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Halaman ArsipKu -->
+<div id="arsipPage" class="page">
+    <div class="main-content">
+        <div class="navbar">
+            <button class="icon-btn" id="backFromArsip">←</button>
+            <div class="logo">ArsipKu</div>
+            <div style="width:40px;"></div>
+        </div>
+        <div class="arsip-container" id="arsipContainer">
+            <h3 style="margin-bottom: 16px;">📦 Riwayat Transaksi Dihapus</h3>
+            <div id="arsipList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Halaman Bantuan -->
+<div id="bantuanPage" class="page">
+    <div class="main-content">
+        <div class="navbar">
+            <button class="icon-btn" id="backFromBantuan">←</button>
+            <div class="logo">Bantuan</div>
+            <div style="width:40px;"></div>
+        </div>
+        <div class="bantuan-container">
+            <div class="bantuan-card">
+                <div class="faq-question">📌 Apa itu Sipencat?</div>
+                <p>Sipencat adalah aplikasi pencatat keuangan pribadi untuk mencatat pemasukan dan pengeluaran.</p>
+            </div>
+            <div class="bantuan-card">
+                <div class="faq-question">➕ Cara menambah transaksi?</div>
+                <p>Klik tombol <strong style="color:#22c55e">Menerima</strong> (hijau) untuk pemasukan, atau <strong style="color:#ef4444">Membayar</strong> (merah) untuk pengeluaran. Isi form lalu simpan.</p>
+            </div>
+            <div class="bantuan-card">
+                <div class="faq-question">💰 Bagaimana melihat saldo?</div>
+                <p>Saldo otomatis muncul di ringkasan beranda. Saldo = Total Menerima - Total Membayar.</p>
+            </div>
+            <div class="bantuan-card">
+                <div class="faq-question">🗑️ Transaksi yang dihapus?</div>
+                <p>Transaksi yang dihapus akan masuk ke menu <strong>ArsipKu</strong> dan bisa dilihat kapan saja.</p>
+            </div>
+            <button class="back-to-home" id="homeFromBantuan">🏠 Kembali ke Beranda</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Input Transaksi -->
+<div id="transactionModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Tambah Transaksi</h3>
+        <input type="text" id="modalDesc" class="modal-input" placeholder="Deskripsi (contoh: Gaji, Makan, dll)">
+        <input type="number" id="modalAmount" class="modal-input" placeholder="Jumlah (Rp)" step="1000">
+        <input type="date" id="modalDate" class="modal-input">
+        <div class="modal-actions">
+            <button class="modal-btn cancel" id="cancelModalBtn">Batal</button>
+            <button class="modal-btn confirm" id="confirmModalBtn">Simpan</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data Awal
+    let transactions = [
+        { id: 1, date: "2025-04-01", description: "Gaji Bulanan", amount: 5000000, type: "income" },
+        { id: 2, date: "2025-04-03", description: "Makan & Kopi", amount: 150000, type: "expense" },
+        { id: 3, date: "2025-04-05", description: "Internet", amount: 350000, type: "expense" },
+    ];
+    let deletedHistory = [];
+    let nextId = 4;
+    let currentFilter = "Semua";
+
+    // DOM Elements
+    const transactionContainer = document.getElementById("transactionListContainer");
+    const totalIncomeSpan = document.getElementById("totalIncome");
+    const totalExpenseSpan = document.getElementById("totalExpense");
+    const balanceSpan = document.getElementById("balance");
+
+    // Pages
+    const berandaPage = document.getElementById("berandaPage");
+    const arsipPage = document.getElementById("arsipPage");
+    const bantuanPage = document.getElementById("bantuanPage");
+
+    // Sidebar
+    const drawer = document.getElementById("drawer");
+    const overlay = document.getElementById("overlay");
+    const menuBtn = document.getElementById("menuBtn");
+    const menuItems = document.querySelectorAll(".menu-item");
+
+    // Modal
+    const modal = document.getElementById("transactionModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDesc = document.getElementById("modalDesc");
+    const modalAmount = document.getElementById("modalAmount");
+    const modalDate = document.getElementById("modalDate");
+    const confirmModalBtn = document.getElementById("confirmModalBtn");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+
+    // Tombol
+    const terimaBtn = document.getElementById("terimaBtn");
+    const bayarBtn = document.getElementById("bayarBtn");
+    const filterSemuaBtn = document.getElementById("filterSemuaBtn");
+    const searchBtn = document.getElementById("searchBtn");
+    const backFromArsip = document.getElementById("backFromArsip");
+    const backFromBantuan = document.getElementById("backFromBantuan");
+    const homeFromBantuan = document.getElementById("homeFromBantuan");
+
+    let currentModalType = "income";
+
+    // Helper format Rupiah
+    function formatRupiah(amount) {
+        return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(amount);
+    }
+
+    // Update ringkasan
+    function updateSummary() {
+        let totalIncome = 0, totalExpense = 0;
+        transactions.forEach(t => {
+            if (t.type === "income") totalIncome += t.amount;
+            else totalExpense += t.amount;
+        });
+        const balance = totalIncome - totalExpense;
+        if(totalIncomeSpan) totalIncomeSpan.innerText = formatRupiah(totalIncome);
+        if(totalExpenseSpan) totalExpenseSpan.innerText = formatRupiah(totalExpense);
+        if(balanceSpan) balanceSpan.innerText = formatRupiah(balance);
+    }
+
+    // Render transaksi di beranda
+    function renderTransactions() {
+        if(!transactionContainer) return;
+        let filtered = [...transactions];
+        if (currentFilter === "Pemasukan") {
+            filtered = filtered.filter(t => t.type === "income");
+        } else if (currentFilter === "Pengeluaran") {
+            filtered = filtered.filter(t => t.type === "expense");
+        }
+        filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if (filtered.length === 0) {
+            transactionContainer.innerHTML = `<div style="text-align:center; padding:32px; color:#888;">Belum ada transaksi</div>`;
+            return;
+        }
+
+        transactionContainer.innerHTML = filtered.map(trans => {
+            const amountFormatted = formatRupiah(trans.amount);
+            const amountClass = trans.type === "income" ? "income" : "expense";
+            const sign = trans.type === "income" ? "+ " : "- ";
+            return `
+                <div class="transaction-card" data-id="${trans.id}">
+                    <div class="trans-left">
+                        <div class="trans-date">${trans.date}</div>
+                        <div class="trans-desc">${escapeHtml(trans.description)}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div class="trans-amount ${amountClass}">${sign}${amountFormatted}</div>
+                        <button class="delete-trans" data-id="${trans.id}">🗑️</button
+                     </div>
+                 </div>
+            `;
+        }).join("");
+
+        document.querySelectorAll(".delete-trans").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const id = parseInt(btn.getAttribute("data-id"));
+                deleteTransactionById(id);
+            });
+        });
+    }
+
+    // Render arsip (history deleted)
+    function renderArsip() {
+        const arsipList = document.getElementById("arsipList");
+        if(!arsipList) return;
+        if (deletedHistory.length === 0) {
+            arsipList.innerHTML = `<div style="text-align:center; padding:32px; color:#888;">Belum ada transaksi yang dihapus</div>`;
+            return;
+        }
+        arsipList.innerHTML = deletedHistory.map(item => `
+            <div class="arsip-item">
+                <div>
+                    <strong>${escapeHtml(item.description)}</strong><br>
+                    <small>${item.date} | ${item.type === 'income' ? 'Menerima' : 'Membayar'}</small>
+                </div>
+                <div style="font-weight:bold; ${item.type === 'income' ? 'color:#16a34a' : 'color:#dc2626'}">
+                    ${formatRupiah(item.amount)}
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function escapeHtml(str) {
+        if(!str) return "";
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Hapus transaksi
+    function deleteTransactionById(id) {
+        const index = transactions.findIndex(t => t.id === id);
+        if (index !== -1) {
+            const deletedItem = { ...transactions[index] };
+            transactions.splice(index, 1);
+            deletedHistory.unshift(deletedItem);
+            updateSummary();
+            renderTransactions();
+            renderArsip();
+        }
+    }
+
+    // Tambah transaksi
+    function addTransaction(description, amount, date, type) {
+        const newTrans = {
+            id: nextId++,
+            date: date,
+            description: description,
+            amount: amount,
+            type: type
+        };
+        transactions.push(newTrans);
+        updateSummary();
+        renderTransactions();
+    }
+
+    // Modal Logic
+    function openModal(type) {
+        currentModalType = type;
+        modalTitle.innerText = type === "income" ? "➕ Menerima" : "➖ Membayar";
+        modalDesc.value = "";
+        modalAmount.value = "";
+        const today = new Date().toISOString().slice(0,10);
+        modalDate.value = today;
+        modal.style.display = "flex";
+    }
+
+    function closeModal() {
+        modal.style.display = "none";
+    }
+
+    function saveFromModal() {
+        const desc = modalDesc.value.trim();
+        const amountRaw = modalAmount.value.trim();
+        const date = modalDate.value;
+        if (!desc) {
+            alert("Deskripsi harus diisi!");
+            return;
+        }
+        if (!amountRaw || parseInt(amountRaw) <= 0) {
+            alert("Jumlah harus lebih dari 0!");
+            return;
+        }
+        if (!date) {
+            alert("Tanggal harus diisi!");
+            return;
+        }
+        const amount = parseInt(amountRaw);
+        addTransaction(desc, amount, date, currentModalType);
+        closeModal();
+    }
+
+    // Navigasi halaman
+    function showPage(pageName) {
+        berandaPage.classList.remove("active-page");
+        arsipPage.classList.remove("active-page");
+        bantuanPage.classList.remove("active-page");
+        
+        if (pageName === "beranda") {
+            berandaPage.classList.add("active-page");
+            renderTransactions();
+            updateSummary();
+        } else if (pageName === "arsipku") {
+            arsipPage.classList.add("active-page");
+            renderArsip();
+        } else if (pageName === "bantuan") {
+            bantuanPage.classList.add("active-page");
+        }
+        
+        // Update active menu di sidebar
+        menuItems.forEach(item => {
+            const menuVal = item.getAttribute("data-menu");
+            if (menuVal === pageName) {
+                item.classList.add("active");
+            } else {
+                item.classList.remove("active");
+            }
+        });
+        
+        closeDrawer();
+    }
+
+    // Sidebar functions
+    function openDrawer() {
+        drawer.classList.add("open");
+        overlay.classList.add("show");
+    }
+
+    function closeDrawer() {
+        drawer.classList.remove("open");
+        overlay.classList.remove("show");
+    }
+
+    // Event Listeners
+    menuBtn.addEventListener("click", openDrawer);
+    overlay.addEventListener("click", closeDrawer);
+    
+    menuItems.forEach(item => {
+        item.addEventListener("click", () => {
+            const menu = item.getAttribute("data-menu");
+            showPage(menu);
+        });
+    });
+
+    terimaBtn.addEventListener("click", () => openModal("income"));
+    bayarBtn.addEventListener("click", () => openModal("expense"));
+    confirmModalBtn.addEventListener("click", saveFromModal);
+    cancelModalBtn.addEventListener("click", closeModal);
+    
+    filterSemuaBtn.addEventListener("click", () => {
+        currentFilter = "Semua";
+        renderTransactions();
+    });
+    
+    searchBtn.addEventListener("click", () => {
+        alert("🔍 Fitur pencarian akan segera hadir!");
+    });
+    
+    backFromArsip.addEventListener("click", () => showPage("beranda"));
+    backFromBantuan.addEventListener("click", () => showPage("beranda"));
+    homeFromBantuan.addEventListener("click", () => showPage("beranda"));
+    
+    // Close modal jika klik di luar
+    window.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    // Initial render
+    renderTransactions();
+    updateSummary();
+    renderArsip();
+</script>
+</body>
+</html>
